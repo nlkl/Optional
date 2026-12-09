@@ -5,7 +5,7 @@ using System.Linq;
 using System.IO;
 
 #if !NETSTANDARD10
-using System.Runtime.Serialization.Formatters.Binary;
+using System.Runtime.Serialization;
 #endif
 
 namespace Optional.Tests
@@ -96,8 +96,8 @@ namespace Optional.Tests
             Assert.AreNotEqual(Option.Some<string>("val"), Option.Some<string>("val1"));
 
             // Must have same types
-            Assert.AreNotEqual(Option.None<string>(), Option.None<object>());
-            Assert.AreNotEqual(Option.Some<string>("val"), Option.Some<object>("val"));
+            Assert.AreNotEqual<object>(Option.None<string>(), Option.None<object>());
+            Assert.AreNotEqual<object>(Option.Some<string>("val"), Option.Some<object>("val"));
 
             // Some and None are different
             Assert.AreNotEqual(Option.Some<string>("ex"), Option.None<string>());
@@ -189,8 +189,8 @@ namespace Optional.Tests
             var someNotComparable1 = Option.Some<Dictionary<string, string>>(new Dictionary<string, string>());
             var someNotComparable2 = Option.Some<Dictionary<string, string>>(new Dictionary<string, string>());
 
-            Assert.ThrowsException<ArgumentException>(() => someNotComparable1.CompareTo(someNotComparable2));
-            Assert.ThrowsException<ArgumentException>(() => someNotComparable2.CompareTo(someNotComparable1));
+            Assert.Throws<ArgumentException>(() => someNotComparable1.CompareTo(someNotComparable2));
+            Assert.Throws<ArgumentException>(() => someNotComparable2.CompareTo(someNotComparable1));
 
             LessThan(noneNotComparable, someNotComparable1);
             LessThan(noneNotComparable, someNotComparableNull);
@@ -675,24 +675,25 @@ namespace Optional.Tests
             var some = Option.Some("1");
             var none = Option.None<string>();
 
-            var formatter = new BinaryFormatter();
+            var serializer = new DataContractSerializer(typeof(Option<string>));
 
             using (var stream = new MemoryStream())
             {
-                formatter.Serialize(stream, some);
+                serializer.WriteObject(stream, some);
                 stream.Position = 0;
-                var someDeserialized = (Option<string>)formatter.Deserialize(stream);
+                var someDeserialized = (Option<string>)serializer.ReadObject(stream);
                 Assert.AreEqual(some, someDeserialized);
             }
 
             using (var stream = new MemoryStream())
             {
-                formatter.Serialize(stream, none);
+                serializer.WriteObject(stream, none);
                 stream.Position = 0;
-                var noneDeserialized = (Option<string>)formatter.Deserialize(stream);
+                var noneDeserialized = (Option<string>)serializer.ReadObject(stream);
                 Assert.AreEqual(none, noneDeserialized);
             }
         }
 #endif
+
     }
 }
