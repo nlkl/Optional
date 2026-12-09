@@ -179,6 +179,31 @@ option.MatchNone(() =>
 });
 ```
 
+### Matching with C# list patterns
+
+If you use **C# 11 or later**, an `Option<T>` can be matched with list patterns. An option behaves like a collection with zero or one element: `[]` matches none, and `[x]` matches some, binding the value to `x`.
+
+```csharp
+var message = option switch
+{
+    [] => "Nothing here",
+    [var x] => $"Found {x}",
+    _ => throw new InvalidOperationException() // Never reached, see below
+};
+```
+
+List patterns also work with `is` and can include constant or nested patterns:
+
+```csharp
+if (option is [var x]) Console.WriteLine(x);
+if (option is []) Console.WriteLine("none");
+if (option is [> 10]) Console.WriteLine("larger than ten");
+```
+
+Any other list pattern (such as `[_, _]`) never matches, and slice patterns (`..`) are not supported. The compiler cannot see that `[]` and `[var x]` together cover every option, so a switch expression without a final discard arm produces warning CS8509 (not exhaustive). For an exhaustive, compiler-checked alternative, use `Match`.
+
+This is a compile-time language feature, so it only requires that *your* project uses C# 11 (`<LangVersion>11</LangVersion>` or .NET 7+), regardless of the target framework. On targets without `System.Index` (such as .NET Framework and .NET Standard 2.0), the compiler also needs a definition of that type, for example from the [IndexRange](https://www.nuget.org/packages/IndexRange) package or a small polyfill.
+
 ### Retrieving values without safety
 
 In some cases you might be absolutely sure that a value is present. Alternatively, the lack of a value might be fatal to your program, in which case you just want to indicate such a failure.
