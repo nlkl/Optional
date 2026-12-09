@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 
 #if !NETSTANDARD10
-using System.Runtime.Serialization.Formatters.Binary;
+using System.Runtime.Serialization;
 #endif
 
 namespace Optional.Tests
@@ -100,10 +100,10 @@ namespace Optional.Tests
             Assert.AreNotEqual(Option.Some<string, string>("val"), Option.Some<string, string>("val1"));
 
             // Must have same types
-            Assert.AreNotEqual(Option.None<string, string>("ex"), Option.None<string, object>("ex"));
-            Assert.AreNotEqual(Option.None<string, string>("ex"), Option.None<object, string>("ex"));
-            Assert.AreNotEqual(Option.Some<string, string>("val"), Option.Some<string, object>("val"));
-            Assert.AreNotEqual(Option.Some<string, string>("val"), Option.Some<object, string>("val"));
+            Assert.AreNotEqual<object>(Option.None<string, string>("ex"), Option.None<string, object>("ex"));
+            Assert.AreNotEqual<object>(Option.None<string, string>("ex"), Option.None<object, string>("ex"));
+            Assert.AreNotEqual<object>(Option.Some<string, string>("val"), Option.Some<string, object>("val"));
+            Assert.AreNotEqual<object>(Option.Some<string, string>("val"), Option.Some<object, string>("val"));
 
             // Some and None are different
             Assert.AreNotEqual(Option.Some<string, string>("ex"), Option.None<string, string>("ex"));
@@ -221,10 +221,10 @@ namespace Optional.Tests
             var someNotComparable1 = Option.Some<Dictionary<string, string>, Dictionary<string, string>>(new Dictionary<string, string>());
             var someNotComparable2 = Option.Some<Dictionary<string, string>, Dictionary<string, string>>(new Dictionary<string, string>());
 
-            Assert.ThrowsException<ArgumentException>(() => someNotComparable1.CompareTo(someNotComparable2));
-            Assert.ThrowsException<ArgumentException>(() => someNotComparable2.CompareTo(someNotComparable1));
-            Assert.ThrowsException<ArgumentException>(() => noneNotComparable1.CompareTo(noneNotComparable2));
-            Assert.ThrowsException<ArgumentException>(() => noneNotComparable2.CompareTo(noneNotComparable1));
+            Assert.Throws<ArgumentException>(() => someNotComparable1.CompareTo(someNotComparable2));
+            Assert.Throws<ArgumentException>(() => someNotComparable2.CompareTo(someNotComparable1));
+            Assert.Throws<ArgumentException>(() => noneNotComparable1.CompareTo(noneNotComparable2));
+            Assert.Throws<ArgumentException>(() => noneNotComparable2.CompareTo(noneNotComparable1));
 
             LessThan(noneNotComparableNull, noneNotComparable1);
             LessThan(someNotComparableNull, someNotComparable1);
@@ -947,21 +947,21 @@ namespace Optional.Tests
             var some = Option.Some<string, string>("1");
             var none = Option.None<string, string>("-1");
 
-            var formatter = new BinaryFormatter();
+            var serializer = new DataContractSerializer(typeof(Option<string, string>));
 
             using (var stream = new MemoryStream())
             {
-                formatter.Serialize(stream, some);
+                serializer.WriteObject(stream, some);
                 stream.Position = 0;
-                var someDeserialized = (Option<string, string>)formatter.Deserialize(stream);
+                var someDeserialized = (Option<string, string>)serializer.ReadObject(stream);
                 Assert.AreEqual(some, someDeserialized);
             }
 
             using (var stream = new MemoryStream())
             {
-                formatter.Serialize(stream, none);
+                serializer.WriteObject(stream, none);
                 stream.Position = 0;
-                var noneDeserialized = (Option<string, string>)formatter.Deserialize(stream);
+                var noneDeserialized = (Option<string, string>)serializer.ReadObject(stream);
                 Assert.AreEqual(none, noneDeserialized);
             }
         }

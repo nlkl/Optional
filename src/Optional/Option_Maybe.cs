@@ -22,6 +22,18 @@ namespace Optional
 
         internal T Value => value;
 
+        /// <summary>
+        /// Supports list patterns (C# 11+): <c>[]</c> matches none, <c>[var x]</c> matches some.
+        /// Any other list pattern does not match.
+        /// </summary>
+        public int Length => hasValue ? 1 : 0;
+
+        /// <summary>
+        /// Supports list patterns (C# 11+). Only valid for index 0 of an optional with a value.
+        /// </summary>
+        public T this[int index] =>
+            hasValue && index == 0 ? value : throw new ArgumentOutOfRangeException(nameof(index));
+
         internal Option(T value, bool hasValue)
         {
             this.value = value;

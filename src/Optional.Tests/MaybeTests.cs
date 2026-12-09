@@ -5,7 +5,7 @@ using System.Linq;
 using System.IO;
 
 #if !NETSTANDARD10
-using System.Runtime.Serialization.Formatters.Binary;
+using System.Runtime.Serialization;
 #endif
 
 namespace Optional.Tests
@@ -96,8 +96,8 @@ namespace Optional.Tests
             Assert.AreNotEqual(Option.Some<string>("val"), Option.Some<string>("val1"));
 
             // Must have same types
-            Assert.AreNotEqual(Option.None<string>(), Option.None<object>());
-            Assert.AreNotEqual(Option.Some<string>("val"), Option.Some<object>("val"));
+            Assert.AreNotEqual<object>(Option.None<string>(), Option.None<object>());
+            Assert.AreNotEqual<object>(Option.Some<string>("val"), Option.Some<object>("val"));
 
             // Some and None are different
             Assert.AreNotEqual(Option.Some<string>("ex"), Option.None<string>());
@@ -189,8 +189,8 @@ namespace Optional.Tests
             var someNotComparable1 = Option.Some<Dictionary<string, string>>(new Dictionary<string, string>());
             var someNotComparable2 = Option.Some<Dictionary<string, string>>(new Dictionary<string, string>());
 
-            Assert.ThrowsException<ArgumentException>(() => someNotComparable1.CompareTo(someNotComparable2));
-            Assert.ThrowsException<ArgumentException>(() => someNotComparable2.CompareTo(someNotComparable1));
+            Assert.Throws<ArgumentException>(() => someNotComparable1.CompareTo(someNotComparable2));
+            Assert.Throws<ArgumentException>(() => someNotComparable2.CompareTo(someNotComparable1));
 
             LessThan(noneNotComparable, someNotComparable1);
             LessThan(noneNotComparable, someNotComparableNull);
@@ -675,24 +675,67 @@ namespace Optional.Tests
             var some = Option.Some("1");
             var none = Option.None<string>();
 
-            var formatter = new BinaryFormatter();
+            var serializer = new DataContractSerializer(typeof(Option<string>));
 
             using (var stream = new MemoryStream())
             {
-                formatter.Serialize(stream, some);
+                serializer.WriteObject(stream, some);
                 stream.Position = 0;
-                var someDeserialized = (Option<string>)formatter.Deserialize(stream);
+                var someDeserialized = (Option<string>)serializer.ReadObject(stream);
                 Assert.AreEqual(some, someDeserialized);
             }
 
             using (var stream = new MemoryStream())
             {
-                formatter.Serialize(stream, none);
+                serializer.WriteObject(stream, none);
                 stream.Position = 0;
-                var noneDeserialized = (Option<string>)formatter.Deserialize(stream);
+                var noneDeserialized = (Option<string>)serializer.ReadObject(stream);
                 Assert.AreEqual(none, noneDeserialized);
             }
         }
 #endif
+
+        [TestMethod]
+        public void Maybe_ListPattern_None()
+        {
+            var none = Option.None<int>();
+
+            Assert.IsTrue(none is []);
+            Assert.IsFalse(none is [_]);
+        }
+
+        [TestMethod]
+        public void Maybe_ListPattern_Some()
+        {
+            var some = Option.Some(42);
+
+            Assert.IsTrue(some is [42]);
+            Assert.IsTrue(some is [var x] && x == 42);
+            Assert.IsFalse(some is []);
+            Assert.IsFalse(some is [_, _]);
+            Assert.IsFalse(some is [43]);
+        }
+
+        [TestMethod]
+        public void Maybe_ListPattern_Switch()
+        {
+            Func<Option<string>, string> describe = o => o switch
+            {
+                [] => "none",
+                [var s] => "some " + s,
+                _ => "other"
+            };
+
+            Assert.AreEqual("none", describe(Option.None<string>()));
+            Assert.AreEqual("some a", describe(Option.Some("a")));
+            Assert.AreEqual("some ", describe(Option.Some("")));
+        }
+
+        [TestMethod]
+        public void Maybe_ListPattern_IndexerOutOfRange()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => Option.None<int>()[0]);
+            Assert.Throws<ArgumentOutOfRangeException>(() => Option.Some(1)[1]);
+        }
     }
 }
