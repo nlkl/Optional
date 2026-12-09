@@ -695,5 +695,47 @@ namespace Optional.Tests
         }
 #endif
 
+        [TestMethod]
+        public void Maybe_ListPattern_None()
+        {
+            var none = Option.None<int>();
+
+            Assert.IsTrue(none is []);
+            Assert.IsFalse(none is [_]);
+        }
+
+        [TestMethod]
+        public void Maybe_ListPattern_Some()
+        {
+            var some = Option.Some(42);
+
+            Assert.IsTrue(some is [42]);
+            Assert.IsTrue(some is [var x] && x == 42);
+            Assert.IsFalse(some is []);
+            Assert.IsFalse(some is [_, _]);
+            Assert.IsFalse(some is [43]);
+        }
+
+        [TestMethod]
+        public void Maybe_ListPattern_Switch()
+        {
+            Func<Option<string>, string> describe = o => o switch
+            {
+                [] => "none",
+                [var s] => "some " + s,
+                _ => "other"
+            };
+
+            Assert.AreEqual("none", describe(Option.None<string>()));
+            Assert.AreEqual("some a", describe(Option.Some("a")));
+            Assert.AreEqual("some ", describe(Option.Some("")));
+        }
+
+        [TestMethod]
+        public void Maybe_ListPattern_IndexerOutOfRange()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => Option.None<int>()[0]);
+            Assert.Throws<ArgumentOutOfRangeException>(() => Option.Some(1)[1]);
+        }
     }
 }
